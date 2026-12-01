@@ -16,8 +16,8 @@ header b{color:var(--c);font-weight:600}
 .chip.ok{color:var(--ok);border-color:rgba(95,227,161,.4)}.chip.bad{color:var(--am);border-color:var(--am)}button.chip{cursor:pointer}
 #todoBox{display:none;margin-top:8px}
 .grid{display:grid;gap:14px;margin-top:12px}
-@media(min-width:1180px){.grid{grid-template-columns:minmax(330px,1fr) minmax(500px,1.3fr) minmax(360px,1fr);align-items:start}}
-@media(min-width:760px) and (max-width:1179px){.grid{grid-template-columns:1fr 1fr}.grid>.mid{grid-column:1/-1;order:-1}}
+@media(min-width:1180px){.grid{grid-template-columns:minmax(280px,1fr) minmax(420px,1.3fr) minmax(300px,1fr);align-items:start}}
+@media(min-width:760px) and (max-width:1179px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>.mid{grid-column:1/-1;order:-1}}
 .pn{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .pn h3{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--dim)}
 .hud{position:relative;aspect-ratio:1;width:100%;max-width:380px;margin:0 auto}
@@ -115,7 +115,7 @@ function arc(el,r,p){const L=2*Math.PI*r;el.setAttribute('stroke-dasharray',(L*M
 function ping(job,err){const g=$('pings');if(g.childElementCount>40)g.firstChild.remove();const a=(ang(job)-90)*Math.PI/180,rr=96+Math.random()*24,c=document.createElementNS(NS,'circle');
  c.setAttribute('cx',(180+rr*Math.cos(a)).toFixed(1));c.setAttribute('cy',(180+rr*Math.sin(a)).toFixed(1));c.setAttribute('r',3.5);c.setAttribute('class','pg'+(err?' er':''));g.appendChild(c);setTimeout(()=>c.remove(),1300)}
 function show(e){const[t,job,host,st,ms]=e,err=!(st>=200&&st<400),L=$('log'),d=document.createElement('div');
- d.innerHTML=`<span class="t">${new Date(t*1000).toTimeString().slice(0,8)}</span> <span class="k">${esc(job)}</span> ${esc(host)} <span class="${err?'e':''}">${st}</span> ${fmt(ms)}ms`;
+ d.innerHTML=`<span class="t">${new Date(t*1000).toTimeString().slice(0,8)}</span> <span class="k">${esc(job)}</span> ${esc(host)} <span class="${err?'e':''}">${Number(st)||0}</span> ${fmt(ms)}ms`;
  L.prepend(d);while(L.childElementCount>70)L.lastChild.remove();ping(job,err)}
 function feed(evs,remote){const nw=(evs||[]).filter(e=>e[0]>lastT);if(!nw.length)return;const first=!lastT;lastT=nw[nw.length-1][0];
  const list=first&&!remote?nw.slice(-40):nw.slice(-120),t0=list[0][0],span=(list[list.length-1][0]-t0)||1;
