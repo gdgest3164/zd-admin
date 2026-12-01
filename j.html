@@ -177,7 +177,7 @@ const ago=x=>x.updated_at?Math.max(0,Math.round((Date.now()-new Date(x.updated_a
 function getKind(kind){return fetch(API+'/data?kind='+kind+'&'+QK).then(r=>r.json()).then(rows=>(rows||[])[0]||{})}
 function loadLive(){if(REMOTE){getKind('live').then(x=>{const lv=x.payload;if(!lv||lv.error){fail(lv?'실시간 데이터 오류':'아직 동기화된 실시간 데이터 없음');return}renderLive(lv,ago(x));feed(lv.events,true)}).catch(()=>fail('불러오기 실패'));return}
  fetch('/live'+(QK?'?'+QK:'')).then(r=>r.json()).then(d=>{if(d.error){fail('실시간 데이터 오류');return}renderLive(d,null);feed(d.events,false)}).catch(()=>fail('불러오기 실패'))}
-function loadDash(){if(REMOTE){getKind('dashboard').then(x=>renderDash(x.payload,ago(x))).catch(()=>{});return}fetch('/data'+(QK?'?'+QK:'')).then(r=>r.json()).then(d=>renderDash(d,null)).catch(()=>{})}
+function loadDash(){if(REMOTE){getKind('boss').then(x=>x.payload?x:getKind('dashboard')).then(x=>renderDash(x.payload,ago(x))).catch(()=>{});return}fetch('/data'+(QK?'?'+QK:'')).then(r=>r.json()).then(d=>renderDash(d,null)).catch(()=>{})}
 $('todoBtn').onclick=()=>{const b=$('todoBox');b.style.display=b.style.display==='block'?'none':'block'};
 loadLive();loadDash();setInterval(loadLive,REMOTE?15000:3000);setInterval(loadDash,REMOTE?300000:60000);
 </script></body></html>
