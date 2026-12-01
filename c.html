@@ -26,7 +26,7 @@ a{color:var(--acc);text-decoration:none}.ok{color:var(--ok)}.warn{color:var(--wa
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .wd{font-size:11px;color:var(--dim);text-align:center;padding-bottom:2px}
 .d{position:relative;min-height:58px;padding:4px 5px;border:1px solid var(--line2);background:var(--panel);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
-.d .n{font-family:var(--mono);font-size:11px;color:var(--mut)}.d .o{font-family:var(--mono);font-size:13px;font-weight:600;text-align:right}.d .p{font-family:var(--mono);font-size:10px;color:var(--tx);text-align:right;opacity:.85}
+.d .n{font-family:var(--mono);font-size:11px;color:var(--mut)}.d .o{font-family:var(--mono);font-size:13px;font-weight:600;text-align:right}.d .p{font-family:var(--mono);font-size:10px;color:var(--tx);text-align:right;opacity:.85}.d .x{font-family:var(--mono);font-size:9px;color:var(--dim);text-align:right;white-space:nowrap;overflow:hidden}.sz{font-size:12px;font-weight:400;color:var(--mut);margin-left:8px}.mr .v small{display:block;font-size:10px;color:var(--dim)}
 .d.empty{background:transparent;border-color:transparent;cursor:default}.d.fut{opacity:.35;cursor:default}.d.today{outline:1px solid var(--acc);outline-offset:-1px}.d.sel{outline:2px solid var(--tx);outline-offset:-2px}
 .pick{font-size:13px;min-height:40px;padding:10px 0;color:var(--tx);border-bottom:1px solid var(--line2)}
 .lg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);margin-top:8px;flex-wrap:wrap}.lg i{display:inline-block;width:14px;height:10px}
@@ -73,20 +73,21 @@ function renderMonth(){const c=D.달력,el=document.getElementById('month');
  const months=c.월.map(m=>m.월),i=months.indexOf(CUR),m=c.월[i]||{},[y,mo]=CUR.split('-').map(Number);
  const ps=Object.entries(c.일).filter(([d])=>d.startsWith(CUR)).map(([,v])=>v[1]).filter(v=>v!=null);
  const mx=Math.max(1,...ps.filter(v=>v>0)),mn=Math.min(-1,...ps.filter(v=>v<0));
+ const X=c.보조&&!c.보조.error?c.보조:null,RT=X?X.반품:{},RG=X?X.등록:{},SM=X?X.월:{},SZ=X?X.시즌구분[String(mo)]:'';
  const first=new Date(y,mo-1,1).getDay(),last=new Date(y,mo,0).getDate();let cells='';
  for(let k=0;k<first;k++)cells+='<div class="d empty"></div>';
  for(let dd=1;dd<=last;dd++){const key=`${CUR}-${String(dd).padStart(2,'0')}`,v=c.일[key],fut=key>c.오늘;
-  cells+=`<div class="d${fut?' fut':''}${key===c.오늘?' today':''}${key===SEL?' sel':''}" data-k="${key}" style="${v?cellBg(v[1],mx,mn):''}" title="${key} 주문 ${v?v[0]:0}건 · 순수익 ${v?W(v[1]):'-'}"><span class="n">${dd}</span>${v&&v[0]?`<span class="o">${v[0]}건</span><span class="p">${esc(K(v[1]))}</span>`:''}</div>`}
- const sv=SEL&&c.일[SEL],sd=SEL&&new Date(SEL+'T00:00');
- const pick=sv?`${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]}) · 주문 ${sv[0]}건 · 순수익 ${W(sv[1])}`:'날짜를 누르면 그날 주문·순수익';
+  cells+=`<div class="d${fut?' fut':''}${key===c.오늘?' today':''}${key===SEL?' sel':''}" data-k="${key}" style="${v?cellBg(v[1],mx,mn):''}" title="${key} 주문 ${v?v[0]:0}건 · 순수익 ${v?W(v[1]):'-'}"><span class="n">${dd}</span>${v&&v[0]?`<span class="o">${v[0]}건</span><span class="p">${esc(K(v[1]))}</span>`:''}${!fut&&RT[key]?`<span class="x">반${RT[key]}</span>`:''}${!fut&&RG[key]?`<span class="x">등${N(RG[key])}</span>`:''}</div>`}
+ const sv=SEL&&(c.일[SEL]||[0,null]),sd=SEL&&new Date(SEL+'T00:00');
+ const pick=sv?`${sd.getMonth()+1}월 ${sd.getDate()}일 (${'일월화수목금토'[sd.getDay()]}) · 주문 ${sv[0]}건 · 순수익 ${W(sv[1])}${X?` · 반품 ${RT[SEL]||0}건 · 등록 ${N(RG[SEL]||0)}개`:''}`:'날짜를 누르면 그날 주문·순수익·반품·등록';
  const mxm=Math.max(1,...c.월.map(x=>Math.abs(x.순수익||0)));
- el.innerHTML=`<div class="nav"><button class="nb" id="pv" ${i<=0?'disabled':''} aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button class="nb" id="nx" ${i>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div>
+ el.innerHTML=`<div class="nav"><button class="nb" id="pv" ${i<=0?'disabled':''} aria-label="이전 달">‹</button><b>${y}년 ${mo}월${SZ?`<span class="sz">${esc(SZ)}</span>`:''}</b><button class="nb" id="nx" ${i>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div>
  <div class="src" style="text-align:center">세후 순수익 · 구매확정 전 추정 포함${m.추정건?` (${m.추정건}건)`:''}</div>
  <div class="tot"><div><div class="big ${m.순수익<0?'bad':''}">${W(m.순수익)}</div><div class="sub">순수익</div></div><div><div class="mid">${N(m.주문)}건</div><div class="sub">주문${CUR===c.오늘.slice(0,7)?` · 오늘 ${N((c.일[c.오늘]||[0])[0])}건`:''}</div></div><div><div class="mid">${K(m.매출)}</div><div class="sub">매출</div></div></div>
  <div class="cal">${[...'일월화수목금토'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
  <div class="pick">${pick}</div>
- <div class="lg"><i style="background:rgba(127,160,184,.2)"></i><i style="background:rgba(127,160,184,.74)"></i>순수익 적음 → 많음 <i style="background:rgba(217,115,107,.6);margin-left:8px"></i>손해 난 날 · 칸 숫자 = 주문 수 / 순수익</div>
- <div class="mb">${c.월.map(x=>`<button class="mr${x.월===CUR?' on':''}" data-m="${esc(x.월)}"><span class="k">${x.월.slice(0,4)==c.오늘.slice(0,4)?'':x.월.slice(2,4)+'년 '}${Number(x.월.slice(5))}월</span><span><span class="bar" style="display:block;width:${Math.max(2,Math.round(100*Math.abs(x.순수익||0)/mxm))}%;${(x.순수익||0)<0?'background:rgba(217,115,107,.6)':''}"></span></span><span class="v">${W(x.순수익)} · ${N(x.주문)}건</span></button>`).join('')}</div>`;
+ <div class="lg"><i style="background:rgba(127,160,184,.2)"></i><i style="background:rgba(127,160,184,.74)"></i>순수익 적음 → 많음 <i style="background:rgba(217,115,107,.6);margin-left:8px"></i>손해 난 날 · 칸 숫자 = 주문 수 / 순수익${X?' · 반 = 반품 접수, 등 = 쿠팡 등록':''}</div>
+ <div class="mb">${c.월.map(x=>`<button class="mr${x.월===CUR?' on':''}" data-m="${esc(x.월)}"><span class="k">${x.월.slice(0,4)==c.오늘.slice(0,4)?'':x.월.slice(2,4)+'년 '}${Number(x.월.slice(5))}월</span><span><span class="bar" style="display:block;width:${Math.max(2,Math.round(100*Math.abs(x.순수익||0)/mxm))}%;${(x.순수익||0)<0?'background:rgba(217,115,107,.6)':''}"></span></span><span class="v">${W(x.순수익)} · ${N(x.주문)}건${SM[x.월]?`<small>${esc(SM[x.월].시즌||'')} · 리스팅 1천개당 하루 ${SM[x.월].천개당하루==null?'-':SM[x.월].천개당하루}건</small>`:''}</span></button>`).join('')}</div>${X?`<div class="src" style="margin-top:6px">성수기 = 통계청 의복 온라인 거래액 2022~2025 달 지수(10~12월 성수기, 1·2·8·9월 비성수기) · 1천개당 = 쿠팡 주문 ÷ 판매 중 리스팅 1천 개 ÷ 일수(주문 10건 미만 달은 -)</div>`:''}`;
  el.querySelector('#pv').onclick=()=>{CUR=months[i-1];SEL=null;renderMonth()};el.querySelector('#nx').onclick=()=>{CUR=months[i+1];SEL=null;renderMonth()};
  el.querySelectorAll('.d[data-k]').forEach(x=>x.onclick=()=>{if(x.classList.contains('fut'))return;SEL=x.dataset.k;renderMonth()});
  el.querySelectorAll('.mr').forEach(x=>x.onclick=()=>{CUR=x.dataset.m;SEL=null;renderMonth()})}
