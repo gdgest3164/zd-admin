@@ -1,157 +1,126 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZeroBarrier 영업 관제</title>
-<!-- 2026-12-01 사장님 "자비스 대시보드처럼 / 뭔가 보여야 안심" → j.html 과 같은 틀의 ZeroBarrier 영업 화면.
+<title>ZeroBarrier 영업 현황</title>
+<!-- 2026-12-01 사장님 "자비스처럼 / 보여야 안심" → 20:1x "똑같이 만들지 말고", "실시간 애매하니 원형 애니메이션 필요해?" → 원·움직임 없는 정적 현황판.
      데이터 = Supabase zerobarrier 스키마, 엣지 함수 zb 의 dash.summary(읽기 전용 열쇠, 기관 이름·구분·반응·날짜만, 연락처·주소·메모 없음). 5분마다 다시 읽는다.
-     Gmail 예약 메일은 DB 에 없어 싣지 않는다. 발송 시각은 기관마다 1차 메일·우편 첫 기록(영업 기록과 같음). -->
+     새 회신·반송만 잠깐 강조(본 목록은 이 브라우저에만 저장). Gmail 예약 메일은 DB 에 없어 싣지 않는다. -->
 <style>
-:root{--bg:#02060b;--pn:rgba(8,28,40,.55);--ln:rgba(63,224,255,.18);--ln2:rgba(63,224,255,.08);--c:#3fe0ff;--c2:#1aa3c4;--dim:#7aa0ae;--tx:#dff6ff;--am:#ffb547;--rd:#ff7b6b;--ok:#5fe3a1;--wh:#bff6ff;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+:root{--bg:#0d1014;--pn:#151a20;--pn2:#1b2129;--ln:#262e38;--tx:#e8edf2;--dim:#8a96a3;--ac:#34d399;--ac2:#10b981;--am:#f5b84b;--rd:#f47272;--bl:#7cc4ff;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-size:14px}
-body{background:radial-gradient(ellipse at 30% 10%,#072433 0%,var(--bg) 60%);min-height:100vh}
-.w{max-width:1720px;margin:0 auto;padding:12px 20px 24px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.06em;flex-wrap:wrap}
-header b{color:var(--c);font-weight:600}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--ln);border-radius:999px;padding:4px 11px;white-space:nowrap;color:var(--dim)}
-.chip.ok{color:var(--ok);border-color:rgba(95,227,161,.4)}.chip.bad{color:var(--am);border-color:var(--am)}
-.grid{display:grid;gap:14px;margin-top:12px}
-@media(min-width:1180px){.grid{grid-template-columns:minmax(280px,1fr) minmax(420px,1.3fr) minmax(300px,1fr);align-items:start}}
-@media(min-width:760px) and (max-width:1179px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>.mid{grid-column:1/-1;order:-1}}
-.pn{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin-bottom:14px}
-.pn h3{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--dim)}
-.hud{position:relative;aspect-ratio:1;width:100%;max-width:380px;margin:0 auto}.hud svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.spin{transform-origin:180px 180px;animation:r 60s linear infinite}.spin.rev{animation-duration:34s;animation-direction:reverse}
-.sweep{position:absolute;inset:20%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,transparent 290deg,rgba(63,224,255,.24) 360deg);animation:r 4s linear infinite;-webkit-mask:radial-gradient(circle,transparent 52%,#000 53%);mask:radial-gradient(circle,transparent 52%,#000 53%)}
-@keyframes r{to{transform:rotate(360deg)}}
-.pg{fill:var(--c);transform-box:fill-box;transform-origin:center;animation:pg 1.4s ease-out forwards;filter:drop-shadow(0 0 4px var(--c))}.pg.p{fill:var(--wh)}
-@keyframes pg{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(2.6)}}
-.ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
-.big{font-family:var(--mono);font-size:clamp(52px,6vw,76px);font-weight:300;color:#fff;text-shadow:0 0 18px rgba(63,224,255,.75);line-height:1}
-.sub{font-size:12px;color:var(--dim);margin-top:4px}.rate{font-family:var(--mono);font-size:13px;color:var(--c);margin-top:8px}
-.lg{font-size:11.5px;color:var(--dim);text-align:center;line-height:1.7;margin:2px 0 12px}.lg i{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.st{text-align:center}.st b{display:block;font-family:var(--mono);font-size:21px;font-weight:400;color:#fff}.st span{font-size:11px;color:var(--dim)}
-.log{font-family:var(--mono);font-size:11.5px;height:230px;overflow:hidden;display:flex;flex-direction:column-reverse;-webkit-mask:linear-gradient(to top,#000 65%,transparent);mask:linear-gradient(to top,#000 65%,transparent)}
-.log div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 0;animation:in .35s ease-out}.log .t{color:var(--dim)}.log .k{color:var(--c)}.log .p{color:var(--wh)}
-@keyframes in{from{opacity:0;transform:translateX(-10px)}}
-.src{font-size:10.5px;color:var(--dim);line-height:1.6}
-.nav{display:flex;align-items:center;justify-content:space-between}.nav b{font-size:18px;font-weight:600}
-.nb{width:38px;height:38px;border:1px solid var(--ln);border-radius:8px;background:none;color:var(--tx);font-size:18px;cursor:pointer}.nb:disabled{opacity:.3;cursor:default}
-.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 0 12px}
-.cbig{font-family:var(--mono);font-size:26px;font-weight:500;color:#fff;text-shadow:0 0 12px rgba(63,224,255,.45)}.csub{font-size:12px;color:var(--dim);margin-top:2px}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wd{font-size:11px;color:var(--dim);text-align:center}
-.d{min-height:64px;padding:4px 6px;border:1px solid var(--ln2);border-radius:6px;background:rgba(63,224,255,.02);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;color:var(--tx);font:inherit;text-align:left}
-.d .n{font-family:var(--mono);font-size:11px;color:var(--dim)}.d .v{font-family:var(--mono);font-size:10.5px;text-align:right;line-height:1.35}
-.d.empty{background:none;border-color:transparent;cursor:default}.d.today{border-color:var(--c);box-shadow:0 0 10px rgba(63,224,255,.4) inset}.d.sel{outline:2px solid #fff;outline-offset:-2px}
-.cm{color:var(--c)}.cp{color:var(--wh)}.cf{color:var(--am)}
-.clg{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--dim);margin-top:8px;flex-wrap:wrap}
-.pick{font-size:12.5px;padding:10px 0 2px;border-top:1px solid var(--ln2);margin-top:10px;line-height:1.7}.pick b{font-weight:600}
-.bars{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:8px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
-.bars i{display:block;width:100%;background:rgba(63,224,255,.3);min-height:2px;border-radius:2px 2px 0 0}.bars div.last i{background:var(--c);box-shadow:0 0 8px var(--c)}.bl{display:flex;gap:6px;font-family:var(--mono);font-size:10.5px;color:var(--dim)}.bl span{flex:1;text-align:center}
-.fn{display:grid;grid-template-columns:72px 1fr 40px;align-items:center;gap:8px;font-size:12.5px;margin:7px 0}.fn em{font-style:normal;font-family:var(--mono);text-align:right;color:#fff}
-.bar{height:8px;border-radius:4px;background:rgba(63,224,255,.08);overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--c2),var(--c));box-shadow:0 0 8px var(--c);transition:width .8s}
-.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--ln2);font-size:12.5px}.row:last-child{border-bottom:0}.row .r{font-family:var(--mono);white-space:nowrap;text-align:right}.row small{display:block;color:var(--dim);font-size:11px}
-.ok{color:var(--ok)}.warn{color:var(--am)}.bad{color:var(--rd)}.why{font-size:13px;color:var(--am);padding:20px 0}
-@media(max-width:520px){.w{padding:10px 14px}.stats{grid-template-columns:repeat(2,1fr)}.d{min-height:52px;padding:3px 4px}.cbig{font-size:22px}}
-@media(prefers-reduced-motion:reduce){.spin,.sweep,.log div{animation:none}}
+.w{max-width:1480px;margin:0 auto;padding:16px 20px 28px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--ln)}
+header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}header h1 span{color:var(--ac)}
+.st{font-size:12px;color:var(--dim)}.st.ok:before,.st.bad:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--ac)}.st.bad:before{background:var(--rd)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.k{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px 14px}
+.k .l{font-size:12px;color:var(--dim)}.k .v{font-family:var(--mono);font-size:30px;font-weight:600;margin-top:4px;line-height:1.1}.k .v small{font-size:15px;color:var(--dim);font-weight:400}.k .s{font-size:11.5px;color:var(--dim);margin-top:4px}
+.k.main{border-color:rgba(52,211,153,.45)}.k.main .v{color:var(--ac)}
+.prog{height:5px;border-radius:3px;background:var(--pn2);margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.grid{display:grid;gap:14px}@media(min-width:1040px){.grid{grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);align-items:start}}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.pn h2{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--tx)}.pn h2 small{font-weight:400;color:var(--dim);margin-left:6px}
+.two{display:grid;gap:14px}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}.two .pn{margin-bottom:0}
+.fn{display:grid;grid-template-columns:84px 1fr 72px;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+.fn .b{height:22px;background:var(--pn2);border-radius:4px;overflow:hidden}.fn .b i{display:block;height:100%;background:var(--ac2);border-radius:4px}.fn em{font-style:normal;font-family:var(--mono);text-align:right}.fn em small{display:block;font-size:10.5px;color:var(--dim)}
+.wk{display:flex;align-items:flex-end;gap:8px;height:120px}.wk div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-family:var(--mono);font-size:11.5px;color:var(--tx);gap:4px}
+.wk i{display:block;width:100%;max-width:44px;background:#2c3a46;border-radius:3px 3px 0 0;min-height:2px}.wk div.cur i{background:var(--ac)}.wk .goal{position:relative}
+.wkl{display:flex;gap:8px;font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:6px}.wkl span{flex:1;text-align:center}
+.note{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.6}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.nav b{font-size:15px}
+.nb{width:34px;height:34px;border:1px solid var(--ln);border-radius:7px;background:none;color:var(--tx);font-size:16px;cursor:pointer}.nb:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wd{font-size:11px;color:var(--dim);text-align:center;padding-bottom:2px}
+.d{min-height:62px;padding:5px 6px;border:1px solid var(--ln);border-radius:6px;background:none;color:var(--tx);font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.d .n{font-family:var(--mono);font-size:11px;color:var(--dim)}.d .v{font-family:var(--mono);font-size:10.5px;text-align:right;line-height:1.4}
+.d.e{border-color:transparent;cursor:default}.d.t{border-color:var(--ac)}.d.t .n{color:var(--ac);font-weight:700}.d.s{background:var(--pn2);outline:1px solid var(--dim)}
+.cm{color:var(--ac)}.cp{color:var(--bl)}.cf{color:var(--am)}
+.lgd{display:flex;gap:14px;font-size:11px;color:var(--dim);margin-top:8px;flex-wrap:wrap}
+.pick{font-size:12.5px;line-height:1.75;margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}.pick b{font-family:var(--mono)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:13px}.row:last-child{border-bottom:0}
+.row small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}.row .r{font-family:var(--mono);white-space:nowrap;text-align:right;font-size:12.5px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;font-family:inherit}
+.ok{color:var(--ac)}.warn{color:var(--am)}.bad{color:var(--rd)}
+.row.new{background:rgba(245,184,75,.10);margin:0 -16px;padding:8px 16px}.row.new:after{content:'새로';align-self:center;font-size:10.5px;color:var(--am);margin-left:8px}
+.log .row{font-size:12.5px;padding:6px 0}.log .r{color:var(--dim)}
+.why{color:var(--am);padding:24px 0}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .main{grid-column:1/-1}}
+@media(max-width:520px){.w{padding:12px 14px}.d{min-height:50px;padding:3px 4px}.k .v{font-size:26px}.fn{grid-template-columns:72px 1fr 60px}}
 </style></head><body><div class="w">
-<header><div><b>ZERO BARRIER</b> · 영업 관제 <span id="clk"></span></div><div class="chips"><span class="chip" id="wk">이번 주 -</span><span class="chip" id="hb">불러오는 중</span></div></header>
+<header><h1><span>ZERO BARRIER</span> 영업 현황</h1><div class="st" id="st">불러오는 중</div></header>
+<div class="kpis" id="kpis"></div>
 <div class="grid">
 <section>
- <div class="hud"><div class="sweep"></div>
-  <svg viewBox="0 0 360 360" aria-hidden="true">
-   <defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-   <g class="spin" id="ticks"></g>
-   <g class="spin rev"><circle cx="180" cy="180" r="160" fill="none" stroke="rgba(63,224,255,.35)" stroke-width="1" stroke-dasharray="2 7"/></g>
-   <circle cx="180" cy="180" r="146" fill="none" stroke="rgba(63,224,255,.10)" stroke-width="5"/>
-   <circle id="a1" cx="180" cy="180" r="146" fill="none" stroke="#3fe0ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 180 180)" filter="url(#gl)" style="transition:stroke-dasharray 1s"/>
-   <circle cx="180" cy="180" r="128" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="7"/>
-   <circle id="a2" cx="180" cy="180" r="128" fill="none" stroke="#bff6ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 180 180)" filter="url(#gl)" style="transition:stroke-dasharray 1s"/>
-   <g class="spin"><circle cx="180" cy="180" r="108" fill="none" stroke="rgba(63,224,255,.45)" stroke-width="1.2" stroke-dasharray="14 10"/></g>
-   <circle cx="180" cy="180" r="70" fill="none" stroke="rgba(63,224,255,.15)" stroke-width="1"/><g id="pings"></g>
-  </svg>
-  <div class="ctr"><div class="big" id="big">-</div><div class="sub">이번 주 1차 메일 · 목표 50곳</div><div class="rate" id="rate"></div></div>
+ <div class="two">
+  <div class="pn"><h2>영업 흐름</h2><div id="funnel"></div></div>
+  <div class="pn"><h2>주별 1차 메일 <small>월요일 시작 · 목표 주 50곳</small></h2><div id="weeks"></div></div>
  </div>
- <div class="lg"><div><i style="background:#3fe0ff"></i><span id="lg1">전체 대상 중 연락한 곳</span></div><div><i style="background:#bff6ff"></i><span id="lg2">이번 주 1차 메일</span></div><div>안쪽 점 = 최근 7일 발송 재생(흰 점 = 우편)</div></div>
- <div class="pn"><h3>누적</h3><div class="stats"><div class="st"><b id="s1">-</b><span>1차 메일</span></div><div class="st"><b id="s2">-</b><span>우편</span></div><div class="st"><b id="s3">-</b><span>반송</span></div><div class="st"><b id="s4">-</b><span>회신</span></div></div></div>
- <div class="pn"><h3>최근 발송 기록</h3><div class="log" id="log"></div></div>
-</section>
-<section class="mid">
- <div class="pn" id="month"><div class="src">달력 불러오는 중</div></div>
- <div class="pn"><h3>주별 1차 메일</h3><div id="weeks"></div></div>
+ <div class="pn" style="margin-top:14px" id="month"></div>
 </section>
 <section>
- <div class="pn"><h3>영업 흐름</h3><div id="funnel"></div></div>
- <div class="pn"><h3>회신 · 반송</h3><div id="replies"></div></div>
- <div class="pn"><h3>다가오는 후속일</h3><div id="next"></div></div>
- <div class="pn"><h3>구분별</h3><div id="segs"></div></div>
+ <div class="pn"><h2>회신 · 반송</h2><div id="replies"></div></div>
+ <div class="pn"><h2>다가오는 후속일</h2><div id="next"></div></div>
+ <div class="pn"><h2>구분별</h2><div id="segs"></div></div>
+ <div class="pn log"><h2>최근 발송</h2><div id="log"></div></div>
 </section>
 </div>
-<div class="src" id="src"></div>
+<div class="note" id="src"></div>
 </div>
 <script>
-const KEY=new URLSearchParams(location.search).get('key')||'',API='https://gvhbwbvgwnfqpqyimizi.supabase.co/functions/v1/zb',WEEK_GOAL=50,NS='http://www.w3.org/2000/svg';
+const KEY=new URLSearchParams(location.search).get('key')||'',API='https://gvhbwbvgwnfqpqyimizi.supabase.co/functions/v1/zb',WEEK_GOAL=50,VERDICT='2027-03-31',SEEN='zbSeen';
 const SEG={deaf_welfare:'복지관·협회',s_grade:'S급 공공기관'};
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const kst=iso=>new Date(new Date(iso).getTime()+9*3600e3).toISOString(),day=iso=>iso?kst(iso).slice(0,10):'',hm=iso=>kst(iso).slice(11,16),dd=v=>v?String(v).slice(0,10):'';
+const kst=iso=>new Date(new Date(iso).getTime()+9*3600e3).toISOString(),day=iso=>iso?kst(iso).slice(0,10):'',hm=iso=>kst(iso).slice(11,16),dd=v=>v?String(v).slice(0,10):'',md=d=>d.slice(5).replace('-','/');
 const addDays=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
-const monday=d=>{const w=new Date(d+'T00:00:00Z').getUTCDay();return addDays(d,-((w+6)%7))};
-const replied=r=>!!r&&r!=='무응답'&&r!=='열람';
-const row=(l,r,s,cls='')=>`<div class="row"><div>${l}${s?`<small>${s}</small>`:''}</div><div class="r ${cls}">${r}</div></div>`;
-let O=[],TODAY='',CUR='',SEL='',played=false;
-(function(){const g=$('ticks');for(let i=0;i<120;i++){const a=i*3*Math.PI/180,l=i%10?4:10,r1=176,r2=r1-l,ln=document.createElementNS(NS,'line');
- ln.setAttribute('x1',180+r1*Math.cos(a));ln.setAttribute('y1',180+r1*Math.sin(a));ln.setAttribute('x2',180+r2*Math.cos(a));ln.setAttribute('y2',180+r2*Math.sin(a));
- ln.setAttribute('stroke',i%10?'rgba(63,224,255,.25)':'rgba(63,224,255,.7)');ln.setAttribute('stroke-width',i%10?1:1.6);g.appendChild(ln)}})();
-setInterval(()=>{$('clk').textContent=kst(new Date().toISOString()).slice(11,19)},1000);
-function arc(el,r,p){const L=2*Math.PI*r;el.setAttribute('stroke-dasharray',(L*Math.max(0,Math.min(1,p||0))).toFixed(1)+' '+L.toFixed(1))}
-function ping(name,postal){const g=$('pings');if(g.childElementCount>40)g.firstChild.remove();let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))>>>0;
- const a=(h%360-90)*Math.PI/180,rr=82+(h>>9)%40,c=document.createElementNS(NS,'circle');c.setAttribute('cx',(180+rr*Math.cos(a)).toFixed(1));c.setAttribute('cy',(180+rr*Math.sin(a)).toFixed(1));
- c.setAttribute('r',3.5);c.setAttribute('class','pg'+(postal?' p':''));g.appendChild(c);setTimeout(()=>c.remove(),1500)}
-function events(){const ev=[];for(const o of O){if(o.mail_at)ev.push({t:o.mail_at,o,kind:'메일'});if(o.postal_at)ev.push({t:o.postal_at,o,kind:'우편'})}return ev.sort((a,b)=>a.t<b.t?-1:1)}
-function logLine(e){const L=$('log'),d=document.createElement('div');
- d.innerHTML=`<span class="t">${day(e.t).slice(5)} ${hm(e.t)}</span> <span class="${e.kind==='우편'?'p':'k'}">${e.kind}</span> ${esc(e.o.name)}`;L.prepend(d);while(L.childElementCount>60)L.lastChild.remove()}
-function playLog(){const ev=events(),old=ev.slice(0,-12),recent=ev.slice(-12);$('log').innerHTML='';old.slice(-40).forEach(logLine);
- recent.forEach((e,i)=>setTimeout(()=>{logLine(e);ping(e.o.name,e.kind==='우편')},400+i*450))}
-function replayPings(){const from=addDays(TODAY,-7),ev=events().filter(e=>day(e.t)>=from);ev.forEach((e,i)=>setTimeout(()=>ping(e.o.name,e.kind==='우편'),i*(25000/Math.max(ev.length,1))))}
-function renderHud(){const mon=monday(TODAY),wk=O.filter(o=>o.mail_at&&day(o.mail_at)>=mon&&day(o.mail_at)<=addDays(mon,6)).length,today=O.filter(o=>day(o.mail_at)===TODAY).length;
- const reached=O.filter(o=>o.mail_at||o.postal_at).length;
- $('big').textContent=wk;arc($('a2'),128,wk/WEEK_GOAL);arc($('a1'),146,reached/Math.max(O.length,1));
- $('rate').textContent=`오늘 1차 메일 ${today}곳`;$('lg1').textContent=`전체 대상 ${O.length}곳 중 연락한 곳 ${reached}곳 (${Math.round(reached/Math.max(O.length,1)*100)}%)`;
- $('lg2').textContent=`이번 주(${mon.slice(5)}~) 1차 메일 ${wk}/${WEEK_GOAL}곳`;$('wk').textContent=`이번 주 ${wk}/${WEEK_GOAL}`;
- $('s1').textContent=O.filter(o=>o.mail_at).length;$('s2').textContent=O.filter(o=>o.postal_at).length;$('s3').textContent=O.filter(o=>o.bounce_status==='반송').length;$('s4').textContent=O.filter(o=>replied(o.reaction)).length}
-function dayInfo(k){return{mail:O.filter(o=>day(o.mail_at)===k),postal:O.filter(o=>day(o.postal_at)===k),fu:k>=TODAY?O.filter(o=>dd(o.followup_on)===k&&!String(o.reaction||'').startsWith('거절')):[]}}
-function renderMonth(){const [y,m]=CUR.split('-').map(Number),first=new Date(Date.UTC(y,m-1,1)).getUTCDay(),last=new Date(Date.UTC(y,m,0)).getUTCDate();
- const months=[...new Set(events().map(e=>day(e.t).slice(0,7)).concat([TODAY.slice(0,7)]))].sort(),i=months.indexOf(CUR);
- let cells='',mm=0,mp=0;for(let k=0;k<first;k++)cells+='<div class="d empty"></div>';
- for(let n=1;n<=last;n++){const k=`${CUR}-${String(n).padStart(2,'0')}`,x=dayInfo(k);mm+=x.mail.length;mp+=x.postal.length;
-  const v=[x.mail.length?`<span class="cm">메일 ${x.mail.length}</span>`:'',x.postal.length?`<span class="cp">우편 ${x.postal.length}</span>`:'',x.fu.length?`<span class="cf">후속 ${x.fu.length}</span>`:''].filter(Boolean).join('<br>');
-  cells+=`<button type="button" class="d${k===TODAY?' today':''}${k===SEL?' sel':''}" data-k="${k}" style="${x.mail.length?`background:rgba(63,224,255,${(.08+Math.min(1,x.mail.length/17)*.4).toFixed(2)})`:''}"><span class="n">${n}</span><span class="v">${v}</span></button>`}
- const fu=O.filter(o=>dd(o.followup_on).startsWith(CUR)&&dd(o.followup_on)>=TODAY&&!String(o.reaction||'').startsWith('거절')).length;
- $('month').innerHTML=`<div class="nav"><button class="nb" id="pv" ${i<=0?'disabled':''} aria-label="이전 달">‹</button><b>${y}년 ${m}월</b><button class="nb" id="nx" ${i>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div>
- <div class="tot"><div><div class="cbig">${mm}</div><div class="csub">1차 메일</div></div><div><div class="cbig">${mp}</div><div class="csub">우편</div></div><div><div class="cbig">${fu}</div><div class="csub">후속 예정(오늘부터)</div></div></div>
- <div class="cal">${['일','월','화','수','목','금','토'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
- <div class="clg"><span class="cm">메일 = 1차 메일 보낸 곳</span><span class="cp">우편 = 우편 접수</span><span class="cf">후속 = 오늘부터의 후속 예정일</span></div><div id="pick"></div>`;
- $('pv').onclick=()=>{CUR=months[i-1];renderMonth()};$('nx').onclick=()=>{CUR=months[i+1];renderMonth()};
- document.querySelectorAll('.d[data-k]').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;renderMonth()});renderPick()}
-function renderPick(){if(!SEL)return;const x=dayInfo(SEL),names=a=>a.map(o=>esc(o.name)).join(', ')||'-';
- $('pick').innerHTML=`<div class="pick"><b>${SEL}</b><br><span class="cm">메일</span> ${names(x.mail)}<br><span class="cp">우편</span> ${names(x.postal)}${SEL>=TODAY?`<br><span class="cf">후속</span> ${names(x.fu)}`:''}</div>`}
+const diffDays=(a,b)=>Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5);
+const monday=d=>addDays(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
+const replied=r=>!!r&&r!=='무응답'&&r!=='열람',refused=r=>String(r||'').startsWith('거절');
+const sent=o=>!!(o.mail_at||o.postal_at),inWeek=(iso,w)=>!!iso&&day(iso)>=w&&day(iso)<=addDays(w,6);
+const row=(l,r,s,cls='',extra='')=>`<div class="row${extra}"><div>${l}${s?`<small>${s}</small>`:''}</div><div class="r ${cls}">${r}</div></div>`;
+let O=[],TODAY='',CUR='',SEL='';
+function readSeen(){try{return JSON.parse(localStorage.getItem(SEEN)||'null')}catch{return null}}
+function saveSeen(keys){try{localStorage.setItem(SEEN,JSON.stringify(keys))}catch{}}
+function renderKpis(){const mon=monday(TODAY),wk=O.filter(o=>inWeek(o.mail_at,mon)).length,today=O.filter(o=>day(o.mail_at)===TODAY).length,left=diffDays(TODAY,VERDICT);
+ const k=(l,v,s,cls='',bar=null)=>`<div class="k ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${bar==null?'':`<div class="prog"><i style="width:${Math.min(100,bar*100).toFixed(0)}%"></i></div>`}</div>`;
+ $('kpis').innerHTML=k('이번 주 1차 메일',`${wk}<small> / ${WEEK_GOAL}</small>`,`${md(mon)}부터 · 오늘 ${today}곳`,'main',wk/WEEK_GOAL)
+  +k('누적 1차 메일',O.filter(o=>o.mail_at).length,`전체 대상 ${O.length}곳 중 연락 ${O.filter(sent).length}곳`)
+  +k('우편 접수',O.filter(o=>o.postal_at).length,`메일 반송 ${O.filter(o=>o.bounce_status==='반송').length}곳`)
+  +k('회신',O.filter(o=>replied(o.reaction)).length,`거절 ${O.filter(o=>refused(o.reaction)).length} · 계약 ${O.filter(o=>o.reaction==='계약').length}`)
+  +k('판정일까지',`${left}<small>일</small>`,'2027-03 말')}
+function renderFunnel(){const steps=[['대상 기관',O.length],['진단·보고서',O.filter(o=>o.diagnosed_on).length],['발송',O.filter(sent).length],['회신',O.filter(o=>replied(o.reaction)).length],['계약',O.filter(o=>o.reaction==='계약').length]],top=Math.max(steps[0][1],1);
+ $('funnel').innerHTML=steps.map(([l,n],i)=>`<div class="fn"><span>${l}</span><div class="b"><i style="width:${(n/top*100).toFixed(1)}%"></i></div><em>${n}${i?`<small>${Math.round(n/top*100)}%</small>`:''}</em></div>`).join('')}
 function renderWeeks(){const mon=monday(TODAY),ws=[];for(let k=7;k>=0;k--)ws.push(addDays(mon,-7*k));
- const v=ws.map(w=>O.filter(o=>o.mail_at&&day(o.mail_at)>=w&&day(o.mail_at)<=addDays(w,6)).length),mx=Math.max(WEEK_GOAL,...v);
- $('weeks').innerHTML=`<div class="bars">${v.map((n,i)=>`<div class="${i===v.length-1?'last':''}">${n}<i style="height:${Math.round(100*n/mx)}%"></i></div>`).join('')}</div><div class="bl">${ws.map(w=>`<span>${w.slice(5).replace('-','/')}</span>`).join('')}</div><div class="src">주 시작(월요일) 기준 · 목표 주 ${WEEK_GOAL}곳(평일 10곳)</div>`}
-function renderSide(){const total=O.length,diag=O.filter(o=>o.diagnosed_on).length,sent=O.filter(o=>o.mail_at||o.postal_at).length,rep=O.filter(o=>replied(o.reaction)).length,deal=O.filter(o=>o.reaction==='계약').length;
- $('funnel').innerHTML=[['대상 기관',total],['진단·보고서',diag],['발송',sent],['회신',rep],['계약',deal]].map(([l,n])=>`<div class="fn"><span>${l}</span><div class="bar"><i style="width:${(n/Math.max(total,1)*100).toFixed(1)}%"></i></div><em>${n}</em></div>`).join('');
- const rs=O.filter(o=>replied(o.reaction)||o.bounce_status==='반송').sort((a,b)=>(a.mail_at||'')<(b.mail_at||'')?1:-1);
- $('replies').innerHTML=rs.map(o=>{const r=o.reaction||'',refuse=r.startsWith('거절');
-  return row(esc(o.name),refuse?'거절':replied(r)?esc(r):'반송',refuse?esc(r.slice(5)):(o.bounce_status==='반송'?'메일 반송'+(o.postal_at?' · 우편 '+day(o.postal_at).slice(5):''):(o.quote_at?'견적 '+day(o.quote_at).slice(5):'')),refuse?'warn':replied(r)?'ok':'bad')}).join('')||'<div class="src">아직 없음</div>';
- const up={};O.filter(o=>dd(o.followup_on)>=TODAY&&!String(o.reaction||'').startsWith('거절')).forEach(o=>{(up[dd(o.followup_on)]=up[dd(o.followup_on)]||[]).push(o.name)});
- $('next').innerHTML=Object.keys(up).sort().slice(0,5).map(k=>row(k.slice(5).replace('-','/')+(k===TODAY?' (오늘)':''),up[k].length+'곳',esc(up[k].slice(0,4).join(', '))+(up[k].length>4?` 외 ${up[k].length-4}곳`:''))).join('')||'<div class="src">예정 없음</div>';
- $('segs').innerHTML=Object.keys(SEG).map(s=>{const a=O.filter(o=>o.segment===s);return row(SEG[s],`${a.filter(o=>o.mail_at||o.postal_at).length}/${a.length}`,`회신 ${a.filter(o=>replied(o.reaction)).length} · 반송 ${a.filter(o=>o.bounce_status==='반송').length}`)}).join('')}
-async function load(){if(!KEY){$('month').innerHTML='<div class="why">주소에 열쇠(?key=)가 없습니다.</div>';$('hb').textContent='열쇠 없음';$('hb').className='chip bad';return}
+ const v=ws.map(w=>O.filter(o=>inWeek(o.mail_at,w)).length),mx=Math.max(WEEK_GOAL,...v);
+ $('weeks').innerHTML=`<div class="wk">${v.map((n,i)=>`<div class="${i===v.length-1?'cur':''}">${n}<i style="height:${Math.round(100*n/mx)}%"></i></div>`).join('')}</div><div class="wkl">${ws.map(w=>`<span>${md(w)}</span>`).join('')}</div><div class="note">후속 메일은 1차 발송일을 바꾸지 않아 막대에 들지 않음</div>`}
+function dayInfo(k){return{mail:O.filter(o=>day(o.mail_at)===k),postal:O.filter(o=>day(o.postal_at)===k),fu:k>=TODAY?O.filter(o=>dd(o.followup_on)===k&&!refused(o.reaction)):[]}}
+function renderMonth(){const [y,m]=CUR.split('-').map(Number),first=new Date(Date.UTC(y,m-1,1)).getUTCDay(),last=new Date(Date.UTC(y,m,0)).getUTCDate();
+ const ms=new Set([TODAY.slice(0,7)]);O.forEach(o=>{if(o.mail_at)ms.add(day(o.mail_at).slice(0,7));if(o.postal_at)ms.add(day(o.postal_at).slice(0,7))});
+ const months=[...ms].sort(),i=months.indexOf(CUR);let cells='';for(let k=0;k<first;k++)cells+='<div class="d e"></div>';
+ for(let n=1;n<=last;n++){const k=`${CUR}-${String(n).padStart(2,'0')}`,x=dayInfo(k);
+  const v=[x.mail.length?`<span class="cm">메일 ${x.mail.length}</span>`:'',x.postal.length?`<span class="cp">우편 ${x.postal.length}</span>`:'',x.fu.length?`<span class="cf">후속 ${x.fu.length}</span>`:''].filter(Boolean).join('<br>');
+  cells+=`<button type="button" class="d${k===TODAY?' t':''}${k===SEL?' s':''}" data-k="${k}"><span class="n">${n}</span><span class="v">${v}</span></button>`}
+ $('month').innerHTML=`<div class="nav"><button class="nb" id="pv" ${i<=0?'disabled':''} aria-label="이전 달">‹</button><b>${y}년 ${m}월 발송 달력</b><button class="nb" id="nx" ${i>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div>
+ <div class="cal">${['일','월','화','수','목','금','토'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
+ <div class="lgd"><span class="cm">메일 = 1차 메일 보낸 곳</span><span class="cp">우편 = 우편 접수</span><span class="cf">후속 = 오늘부터의 후속 예정일</span></div><div id="pick"></div>`;
+ $('pv').onclick=()=>{CUR=months[i-1];renderMonth()};$('nx').onclick=()=>{CUR=months[i+1];renderMonth()};
+ document.querySelectorAll('.d[data-k]').forEach(b=>b.onclick=()=>{SEL=b.dataset.k;renderMonth()});
+ if(SEL){const x=dayInfo(SEL),nm=a=>a.map(o=>esc(o.name)).join(', ')||'-';$('pick').innerHTML=`<div class="pick"><b>${SEL}</b><br><span class="cm">메일</span> ${nm(x.mail)}<br><span class="cp">우편</span> ${nm(x.postal)}${SEL>=TODAY?`<br><span class="cf">후속</span> ${nm(x.fu)}`:''}</div>`}}
+function renderSide(){const rs=O.filter(o=>replied(o.reaction)||o.bounce_status==='반송').sort((a,b)=>(a.mail_at||'')<(b.mail_at||'')?1:-1);
+ const keyOf=o=>o.name+'|'+(o.reaction||'')+'|'+(o.bounce_status||''),seen=readSeen(),old=new Set(seen||rs.map(keyOf));
+ $('replies').innerHTML=rs.map(o=>{const r=o.reaction||'',f=refused(r),sub=f?esc(r.slice(5)):o.bounce_status==='반송'&&!replied(r)?'메일 반송'+(o.postal_at?' · 우편 '+md(day(o.postal_at)):''):(o.quote_at?'견적 보냄 '+md(day(o.quote_at)):'');
+  return row(esc(o.name),`<span class="tag">${f?'거절':replied(r)?esc(r):'반송'}</span>`,sub,f?'warn':replied(r)?'ok':'bad',old.has(keyOf(o))?'':' new')}).join('')||'<div class="note">아직 없음</div>';
+ saveSeen(rs.map(keyOf));
+ const up={};O.filter(o=>dd(o.followup_on)>=TODAY&&!refused(o.reaction)).forEach(o=>{const k=dd(o.followup_on);(up[k]=up[k]||[]).push(o.name)});
+ $('next').innerHTML=Object.keys(up).sort().slice(0,5).map(k=>row(md(k)+(k===TODAY?' 오늘':` (${diffDays(TODAY,k)}일 뒤)`),up[k].length+'곳',esc(up[k].slice(0,3).join(', '))+(up[k].length>3?` 외 ${up[k].length-3}곳`:''))).join('')||'<div class="note">예정 없음</div>';
+ $('segs').innerHTML=Object.keys(SEG).map(s=>{const a=O.filter(o=>o.segment===s);return row(SEG[s],`${a.filter(sent).length} / ${a.length}곳`,`회신 ${a.filter(o=>replied(o.reaction)).length} · 반송 ${a.filter(o=>o.bounce_status==='반송').length}`)}).join('');
+ const ev=[];O.forEach(o=>{if(o.mail_at)ev.push([o.mail_at,'메일',o]);if(o.postal_at)ev.push([o.postal_at,'우편',o])});ev.sort((a,b)=>a[0]<b[0]?1:-1);
+ $('log').innerHTML=ev.slice(0,10).map(([t,k,o])=>row(`<span class="${k==='우편'?'cp':'cm'}">${k}</span> ${esc(o.name)}`,`${md(day(t))} ${hm(t)}`)).join('')}
+async function load(){const st=$('st');if(!KEY){$('month').innerHTML='<div class="why">주소에 열쇠(?key=)가 없습니다.</div>';st.className='st bad';st.textContent='열쇠 없음';return}
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-zb-key':KEY},body:JSON.stringify({op:'dash.summary'})}),d=await r.json();
   if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));
   O=d.orgs;TODAY=day(d.now);if(!CUR)CUR=TODAY.slice(0,7);if(!SEL)SEL=TODAY;
-  renderHud();renderMonth();renderWeeks();renderSide();if(!played){played=true;playLog()}
-  const h=$('hb');h.className='chip ok';h.textContent=`DB 연결 · ${kst(d.now).slice(11,16)} 기준`;
-  $('src').textContent='출처: 영업 기록 DB(Supabase zerobarrier) · 5분마다 다시 읽음 · Gmail 예약 메일은 DB 에 없어 싣지 않음 · 후속 메일은 1차 발송일을 바꾸지 않음'}
- catch(e){const h=$('hb');h.className='chip bad';h.textContent='DB 읽기 실패: '+e.message}}
-load();setInterval(load,300000);setInterval(()=>{if(O.length)replayPings()},30000);
+  renderKpis();renderFunnel();renderWeeks();renderMonth();renderSide();
+  st.className='st ok';st.textContent=`${TODAY} ${hm(d.now)} 기준 · 5분마다 갱신`;
+  $('src').textContent='출처: 영업 기록 DB(Supabase zerobarrier). Gmail 예약 메일은 DB에 없어 싣지 않고, 실제로 나간 뒤 영업 기록에 적으면 반영된다. 새로 들어온 회신·반송은 노란 바탕으로 한 번 표시된다.'}
+ catch(e){st.className='st bad';st.textContent='DB 읽기 실패: '+e.message}}
+load();setInterval(load,300000);
 </script>
 </body></html>
