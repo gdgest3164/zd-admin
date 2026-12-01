@@ -116,12 +116,12 @@ function render(d,age){const o=d.orders||{},by=o.by||{},cy=d.cycle||{},pm=d.per_
  $('jobs').innerHTML=js.map(j=>`<div class="job"><span>${esc(j.job)}</span><div class="bar"><i style="width:${(j.n/mx*100).toFixed(0)}%"></i></div><em>${fmt(j.n)}${j.err?`<s>${fmt(j.err)}</s>`:''}</em></div>`).join('')||'<div class="src">최근 5분 기록 없음</div>';
  spark(pm);
  const hb=d.hb,ok=hb!=null&&hb<=600,h=$('hb');h.className='chip '+(ok?'ok':'bad');h.textContent=hb==null?'감시루프 기록 없음':ok?`감시루프 정상 · ${hb}초 전`:`감시루프 멈춤? ${Math.round(hb/60)}분 전`;
- if(age!=null){const a=$('age');a.hidden=false;a.textContent=`폰 · ${Math.round(age/60)}분 전 기록`}
- $('src').textContent='출처: '+(d.src||'')+(REMOTE?' · 폰은 5분마다 받은 기록을 실제 간격대로 재생':' · 3초마다 갱신')+' · 막대 옆 주황 숫자 = 실패 응답'}
+ if(age!=null){const a=$('age');a.hidden=false;a.textContent=age<120?`원격 · ${age}초 전 기록`:`원격 · ${Math.round(age/60)}분 전 기록`}
+ $('src').textContent='출처: '+(d.src||'')+(REMOTE?' · 원격은 맥이 30초마다 올린 기록을 실제 간격대로 재생':' · 3초마다 갱신')+' · 막대 옆 주황 숫자 = 실패 응답'}
 function fail(m){const h=$('hb');h.className='chip bad';h.textContent=m}
-function load(){if(REMOTE){fetch(API+'/data?key='+encodeURIComponent(KEY)).then(r=>r.json()).then(rows=>{const st={};(rows||[]).forEach(x=>st[x.kind]=x);const dd=(st.dashboard||{}).payload||{};
-  const age=st.dashboard&&st.dashboard.updated_at?Math.round((Date.now()-new Date(st.dashboard.updated_at))/1000):null;
-  if(!dd.live||dd.live.error){fail(dd.live?'실시간 데이터 오류':'아직 동기화된 실시간 데이터 없음');return}render(dd.live,age);feed(dd.live.events,true)}).catch(()=>fail('불러오기 실패'));return}
+function load(){if(REMOTE){fetch(API+'/data?kind=live&key='+encodeURIComponent(KEY)).then(r=>r.json()).then(rows=>{const x=(rows||[])[0]||{},lv=x.payload;   // 맥이 30초마다 올리는 작은 묶음만 받는다(12/1)
+  const age=x.updated_at?Math.max(0,Math.round((Date.now()-new Date(x.updated_at))/1000)):null;
+  if(!lv||lv.error){fail(lv?'실시간 데이터 오류':'아직 동기화된 실시간 데이터 없음');return}render(lv,age);feed(lv.events,true)}).catch(()=>fail('불러오기 실패'));return}
  fetch('/live'+(KEY?'?key='+encodeURIComponent(KEY):'')).then(r=>r.json()).then(d=>{if(d.error){fail('실시간 데이터 오류');return}render(d,null);feed(d.events,false)}).catch(()=>fail('불러오기 실패'))}
-load();setInterval(load,REMOTE?300000:3000);
+load();setInterval(load,REMOTE?15000:3000);
 </script></body></html>
