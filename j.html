@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제로데일리 실시간</title>
+<style>
+:root{--bg:#02060b;--pn:rgba(8,28,40,.55);--ln:rgba(63,224,255,.18);--c:#3fe0ff;--c2:#1aa3c4;--dim:#6f97a6;--tx:#dff6ff;--am:#ffb547;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+body{background:radial-gradient(ellipse at 50% 18%,#072433 0%,var(--bg) 62%);min-height:100vh}
+.w{max-width:980px;margin:0 auto;padding:12px 16px 28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.08em}
+header b{color:var(--c);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{border:1px solid var(--ln);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.chip.ok{color:var(--c)}.chip.bad{color:var(--am);border-color:var(--am)}
+.grid{display:grid;gap:12px;margin-top:10px}
+@media(min-width:820px){.grid{grid-template-columns:1.05fr 1fr}}
+.hud{position:relative;aspect-ratio:1;width:100%;max-width:440px;margin:0 auto}
+.hud svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.spin{transform-origin:180px 180px;animation:r 60s linear infinite}
+.spin.rev{animation-duration:34s;animation-direction:reverse}
+.sweep{position:absolute;inset:20%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,transparent 290deg,rgba(63,224,255,.24) 360deg);animation:r 4s linear infinite;-webkit-mask:radial-gradient(circle,transparent 52%,#000 53%);mask:radial-gradient(circle,transparent 52%,#000 53%)}
+@keyframes r{to{transform:rotate(360deg)}}
+.pg{fill:var(--c);transform-box:fill-box;transform-origin:center;animation:pg 1.2s ease-out forwards;filter:drop-shadow(0 0 4px var(--c))}
+.pg.er{fill:var(--am);filter:drop-shadow(0 0 4px var(--am))}
+@keyframes pg{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(2.6)}}
+.ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.big{font-family:var(--mono);font-size:clamp(52px,17vw,80px);font-weight:300;color:#fff;text-shadow:0 0 18px rgba(63,224,255,.75);line-height:1}
+.sub{font-size:12px;color:var(--dim);margin-top:4px}
+.rate{font-family:var(--mono);font-size:13px;color:var(--c);margin-top:8px}
+.lg{font-size:11.5px;color:var(--dim);text-align:center;line-height:1.7;margin-top:4px}
+.lg i{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:12px}
+.pn h3{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--dim)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:520px){.stats{grid-template-columns:repeat(4,1fr)}}
+.st{text-align:center}.st b{display:block;font-family:var(--mono);font-size:20px;font-weight:400;color:#fff}.st span{font-size:11px;color:var(--dim)}
+.pay{font-family:var(--mono);font-size:11.5px;color:var(--tx);margin-top:8px;line-height:1.7}
+.pay div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pay s{text-decoration:none;color:var(--dim)}
+.job{display:grid;grid-template-columns:104px 1fr 64px;align-items:center;gap:8px;font-size:12px;margin:6px 0}
+.job>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:6px;border-radius:3px;background:rgba(63,224,255,.08);overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--c2),var(--c));box-shadow:0 0 8px var(--c);transition:width .8s}
+.job em{font-style:normal;font-family:var(--mono);text-align:right}.job em s{text-decoration:none;color:var(--am);margin-left:4px}
+.log{font-family:var(--mono);font-size:11.5px;height:280px;overflow:hidden;display:flex;flex-direction:column-reverse;-webkit-mask:linear-gradient(to top,#000 65%,transparent);mask:linear-gradient(to top,#000 65%,transparent)}
+.log div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 0;animation:in .35s ease-out}
+.log .t{color:var(--dim)}.log .k{color:var(--c)}.log .e{color:var(--am)}
+@keyframes in{from{opacity:0;transform:translateX(-10px)}}
+.spark{width:100%;height:64px;display:block}
+.src{font-size:10.5px;color:var(--dim);line-height:1.6}
+a{color:var(--c)}
+@media(prefers-reduced-motion:reduce){.spin,.sweep,.log div{animation:none}}
+</style></head><body><div class="w">
+<header><div><b>ZERO DAILY</b> · 실시간 처리 <span id="clk"></span></div><div class="chips"><span class="chip" id="hb">불러오는 중</span><span class="chip" id="age" hidden></span></div></header>
+<div class="grid">
+<section>
+ <div class="hud">
+  <div class="sweep"></div>
+  <svg viewBox="0 0 360 360" aria-hidden="true">
+   <defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+   <g class="spin" id="ticks"></g>
+   <g class="spin rev"><circle cx="180" cy="180" r="160" fill="none" stroke="rgba(63,224,255,.35)" stroke-width="1" stroke-dasharray="2 7"/></g>
+   <circle cx="180" cy="180" r="146" fill="none" stroke="rgba(63,224,255,.10)" stroke-width="5"/>
+   <circle id="a1" cx="180" cy="180" r="146" fill="none" stroke="#3fe0ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 180 180)" filter="url(#gl)" style="transition:stroke-dasharray 1s"/>
+   <circle cx="180" cy="180" r="128" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="7"/>
+   <circle id="a2" cx="180" cy="180" r="128" fill="none" stroke="#bff6ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 999" transform="rotate(-90 180 180)" filter="url(#gl)" style="transition:stroke-dasharray 1s"/>
+   <g class="spin" id="pr"><circle cx="180" cy="180" r="108" fill="none" stroke="rgba(63,224,255,.45)" stroke-width="1.2" stroke-dasharray="14 10"/></g>
+   <circle cx="180" cy="180" r="70" fill="none" stroke="rgba(63,224,255,.15)" stroke-width="1"/>
+   <g id="pings"></g>
+  </svg>
+  <div class="ctr"><div class="big" id="big">-</div><div class="sub">오늘 주문 · 목표 16건</div><div class="rate" id="rate"></div></div>
+ </div>
+ <div class="lg"><div><i style="background:#3fe0ff"></i><span id="lg1">재고 확인</span></div><div><i style="background:#bff6ff"></i><span id="lg2">오늘 주문</span></div><div>안쪽 점 = 방금 처리한 요청(주황 = 실패 응답)</div></div>
+</section>
+<section>
+ <div class="pn"><h3>오늘</h3><div class="stats">
+  <div class="st"><b id="s1">-</b><span>등록</span></div><div class="st"><b id="s2">-</b><span>매입 결제(원)</span></div>
+  <div class="st"><b id="s3">-</b><span>발주 완료</span></div><div class="st"><b id="s4">-</b><span>발송 완료</span></div></div>
+  <div class="pay" id="pay"></div></div>
+ <div class="pn"><h3>최근 5분 작업별 요청</h3><div id="jobs"></div></div>
+ <div class="pn"><h3>분당 요청 · 최근 30분</h3><svg class="spark" id="sp" viewBox="0 0 300 64" preserveAspectRatio="none"></svg></div>
+</section>
+</div>
+<div class="pn"><h3>처리 로그</h3><div class="log" id="log"></div></div>
+<div class="src" id="src"></div>
+<div class="src"><a id="back" href="/c">기존 화면으로</a></div>
+</div>
+<script>
+const REMOTE=location.hostname.endsWith('github.io'),KEY=new URLSearchParams(location.search).get('key')||'',API='https://gvhbwbvgwnfqpqyimizi.supabase.co/functions/v1/admin',TARGET=16,NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('ko-KR'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lastT=0;
+if(REMOTE)$('back').href='c.html'+(KEY?'?key='+encodeURIComponent(KEY):'');else if(KEY)$('back').href='/c?key='+encodeURIComponent(KEY);
+(function(){const g=$('ticks');for(let i=0;i<120;i++){const a=i*3*Math.PI/180,l=i%10?4:10,r1=176,r2=r1-l,ln=document.createElementNS(NS,'line');
+ ln.setAttribute('x1',180+r1*Math.cos(a));ln.setAttribute('y1',180+r1*Math.sin(a));ln.setAttribute('x2',180+r2*Math.cos(a));ln.setAttribute('y2',180+r2*Math.sin(a));
+ ln.setAttribute('stroke',i%10?'rgba(63,224,255,.25)':'rgba(63,224,255,.7)');ln.setAttribute('stroke-width',i%10?1:1.6);g.appendChild(ln)}})();
+setInterval(()=>{$('clk').textContent=new Date().toTimeString().slice(0,8)},1000);
+function ang(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h%360}
+function arc(el,r,p){const L=2*Math.PI*r;el.setAttribute('stroke-dasharray',(L*Math.max(0,Math.min(1,p||0))).toFixed(1)+' '+L.toFixed(1))}
+function ping(job,err){const g=$('pings');if(g.childElementCount>40)g.firstChild.remove();const a=(ang(job)-90)*Math.PI/180,rr=96+Math.random()*24,c=document.createElementNS(NS,'circle');
+ c.setAttribute('cx',(180+rr*Math.cos(a)).toFixed(1));c.setAttribute('cy',(180+rr*Math.sin(a)).toFixed(1));c.setAttribute('r',3.5);c.setAttribute('class','pg'+(err?' er':''));g.appendChild(c);setTimeout(()=>c.remove(),1300)}
+function show(e){const[t,job,host,st,ms]=e,err=!(st>=200&&st<400),L=$('log'),d=document.createElement('div');
+ d.innerHTML=`<span class="t">${new Date(t*1000).toTimeString().slice(0,8)}</span> <span class="k">${esc(job)}</span> ${esc(host)} <span class="${err?'e':''}">${st}</span> ${fmt(ms)}ms`;
+ L.prepend(d);while(L.childElementCount>70)L.lastChild.remove();ping(job,err)}
+function feed(evs,remote){const nw=(evs||[]).filter(e=>e[0]>lastT);if(!nw.length)return;const first=!lastT;lastT=nw[nw.length-1][0];
+ const list=first&&!remote?nw.slice(-40):nw.slice(-120),t0=list[0][0],span=(list[list.length-1][0]-t0)||1;
+ const total=first&&!remote?2000:remote?Math.min(span*1000,60000):Math.min(span*1000,3000);   // 맥: 3초마다 받은 요청을 실제 간격대로 / 폰: 마지막 기록을 실제 간격대로 한 번
+ list.forEach(e=>setTimeout(()=>show(e),(e[0]-t0)/span*total))}
+function spark(pm){const v=pm.slice(0,29),mx=Math.max(1,...v),pts=v.map((n,i)=>`${(i/28*300).toFixed(1)},${(60-n/mx*54).toFixed(1)}`).join(' ');
+ $('sp').innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fe0ff" stop-opacity=".35"/><stop offset="1" stop-color="#3fe0ff" stop-opacity="0"/></linearGradient></defs><polygon points="0,64 ${pts} 300,64" fill="url(#sg)"/><polyline points="${pts}" fill="none" stroke="#3fe0ff" stroke-width="2" vector-effect="non-scaling-stroke"/>`}
+function render(d,age){const o=d.orders||{},by=o.by||{},cy=d.cycle||{},pm=d.per_min||[],rate=pm.length>1?pm[pm.length-2]:0;
+ $('big').textContent=o.n??'-';arc($('a2'),128,(o.n||0)/TARGET);
+ const p=cy.pass_n?cy.cursor/cy.pass_n:0;arc($('a1'),146,p);
+ $('lg1').textContent=`재고 확인 한 바퀴 ${fmt(cy.cursor)}/${fmt(cy.pass_n)} (${Math.round(p*100)}%)`+(cy.last_pass_min?` · 지난 바퀴 ${Math.floor(cy.last_pass_min/60)}시간 ${cy.last_pass_min%60}분`:'');
+ $('lg2').textContent=`오늘 주문 ${o.n||0}/${TARGET}건`;
+ $('rate').textContent=`분당 요청 ${fmt(rate)}`;$('pr').style.animationDuration=Math.max(3,Math.min(30,1800/Math.max(rate,1))).toFixed(1)+'s';
+ $('s1').textContent=fmt(d.regs);$('s2').textContent=fmt(o.paid_won);$('s3').textContent=fmt(by['발주완료']);$('s4').textContent=fmt(by['발송완료']);
+ $('pay').innerHTML=(o.pays||[]).slice(-4).reverse().map(x=>`<div><s>${esc(x.t)} 결제</s> ${fmt(x.won)}원 <s>${esc(x.name)}</s></div>`).join('');
+ const js=d.jobs||[],mx=Math.max(1,...js.map(j=>j.n));
+ $('jobs').innerHTML=js.map(j=>`<div class="job"><span>${esc(j.job)}</span><div class="bar"><i style="width:${(j.n/mx*100).toFixed(0)}%"></i></div><em>${fmt(j.n)}${j.err?`<s>${fmt(j.err)}</s>`:''}</em></div>`).join('')||'<div class="src">최근 5분 기록 없음</div>';
+ spark(pm);
+ const hb=d.hb,ok=hb!=null&&hb<=600,h=$('hb');h.className='chip '+(ok?'ok':'bad');h.textContent=hb==null?'감시루프 기록 없음':ok?`감시루프 정상 · ${hb}초 전`:`감시루프 멈춤? ${Math.round(hb/60)}분 전`;
+ if(age!=null){const a=$('age');a.hidden=false;a.textContent=`폰 · ${Math.round(age/60)}분 전 기록`}
+ $('src').textContent='출처: '+(d.src||'')+(REMOTE?' · 폰은 5분마다 받은 기록을 실제 간격대로 재생':' · 3초마다 갱신')+' · 막대 옆 주황 숫자 = 실패 응답'}
+function fail(m){const h=$('hb');h.className='chip bad';h.textContent=m}
+function load(){if(REMOTE){fetch(API+'/data?key='+encodeURIComponent(KEY)).then(r=>r.json()).then(rows=>{const st={};(rows||[]).forEach(x=>st[x.kind]=x);const dd=(st.dashboard||{}).payload||{};
+  const age=st.dashboard&&st.dashboard.updated_at?Math.round((Date.now()-new Date(st.dashboard.updated_at))/1000):null;
+  if(!dd.live||dd.live.error){fail(dd.live?'실시간 데이터 오류':'아직 동기화된 실시간 데이터 없음');return}render(dd.live,age);feed(dd.live.events,true)}).catch(()=>fail('불러오기 실패'));return}
+ fetch('/live'+(KEY?'?key='+encodeURIComponent(KEY):'')).then(r=>r.json()).then(d=>{if(d.error){fail('실시간 데이터 오류');return}render(d,null);feed(d.events,false)}).catch(()=>fail('불러오기 실패'))}
+load();setInterval(load,REMOTE?300000:3000);
+</script></body></html>
