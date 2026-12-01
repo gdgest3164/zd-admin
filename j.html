@@ -153,9 +153,9 @@ function renderMonth(){const c=D.달력,el=$('month');if(!c||c.error){el.innerHT
  el.querySelectorAll('.d[data-k]').forEach(x=>x.onclick=()=>{if(x.classList.contains('fut'))return;SEL=x.dataset.k;renderMonth()});el.querySelectorAll('.mr').forEach(x=>x.onclick=()=>{CUR=x.dataset.m;SEL=null;renderMonth()})}
 function lSys(s){if(s.error)return line('시스템','warn','계산 실패',esc(s.error));const ok=s.판정==='정상'&&!s.기타이상.length;
  return line('시스템',ok?'ok':s.판정==='정지'?'bad':'warn',ok?'모두 정상':'확인 필요: '+s.이유.map(esc).join(', '),s.칸.map(x=>row(esc(x.이름),esc(x.값),'',x.정상?'':'bad')).join('')+s.기타이상.map(x=>row(esc(x.이름),esc(x.값),'기준 '+esc(x.기준),'bad')).join('')+`<div class="note">그 밖의 점검 ${s.기타정상}개 정상</div>`)}
-function lMoney(d){if(d.error)return line('돈','warn','계산 실패',esc(d.error));const age=d.통장시간==null?'':d.통장시간>=48?Math.round(d.통장시간/24)+'일 전':d.통장시간+'시간 전',k=d.카드||{};
- return line('돈',d.장부맞춤필요||d.통장오래됨?'warn':'ok',`통장 ${W(d.통장)}${d.장부맞춤필요?' (장부 맞춤 필요)':d.통장오래됨?` (${age} 값)`:''} · 7일 입금 ${W(d['7일입금'])}`,
-  row('사업 통장',W(d.통장),`후잉 x22 · ${esc(d.통장기준||'-')} 기준`,d.장부맞춤필요?'bad':'')+row('7일 안에 들어올 돈',W(d['7일입금']),'쿠팡 정산 API · '+((d['7일입금행']||[]).map(r=>esc(String(r.일).slice(5))+' '+N(r.금액)).join(' · ')||'없음'))+
+function lMoney(d){if(d.error)return line('돈','warn','계산 실패',esc(d.error));const k=d.카드||{};   // 12/1 사장님 "통장은 실시간으로 못 가져오니 보여줄 필요 없어"
+ return line('돈','ok',`7일 입금 ${W(d['7일입금'])}${k.금액?` · 카드 대금 ${W(k.금액)}`:''}`,
+  row('7일 안에 들어올 돈',W(d['7일입금']),'쿠팡 정산 API · '+((d['7일입금행']||[]).map(r=>esc(String(r.일).slice(5))+' '+N(r.금액)).join(' · ')||'없음'))+
   (k.금액?row('카드 대금',W(k.금액),`${esc(k.결제일)} 결제 · ${esc(k.이용월)} 이용 ${N(k.건수)}건`):'')+row('다음 7일 무신사 결제 예상',W(d['7일결제예상']),`최근 14일 하루 평균 ${N(d.일평균결제)} × 7 (추정)`))}
 function lLoss(l){if(l.error)return line('손해','warn','계산 실패',esc(l.error));const w=l.대기||[],r=l.손해가격리스팅||{},p=String(r.값||'-').split(' · ');
  return line('손해',l.확정==null?'warn':(l.확정>0||!r.정상)?'warn':'ok',`이번 달 ${l.확정==null?'알 수 없음':W(l.확정)} · 손해 가격 리스팅 ${esc(p[0])} · 환불 대기 ${w.length}건`,
