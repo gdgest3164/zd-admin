@@ -69,7 +69,7 @@ header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}header h
 </div>
 <script>
 const KEY=new URLSearchParams(location.search).get('key')||'',API='https://gvhbwbvgwnfqpqyimizi.supabase.co/functions/v1/zb',WEEK_GOAL=50,VERDICT='2027-03-31',SEEN='zbSeen';
-const SEG={deaf_welfare:'복지관·협회',s_grade:'S급 공공기관',local_gov:'지자체'};
+const SEG={deaf_welfare:'복지관·협회',s_grade:'S급 공공기관',local_gov:'지자체',partner:'협력업체'};
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const kst=iso=>new Date(new Date(iso).getTime()+9*3600e3).toISOString(),day=iso=>iso?kst(iso).slice(0,10):'',hm=iso=>kst(iso).slice(11,16),dd=v=>v?String(v).slice(0,10):'',md=d=>d.slice(5).replace('-','/');
 const addDays=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
@@ -78,7 +78,7 @@ const monday=d=>addDays(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
 const replied=r=>!!r&&r!=='무응답'&&r!=='열람',refused=r=>String(r||'').startsWith('거절');
 const sent=o=>!!(o.mail_at||o.postal_at),inWeek=(iso,w)=>!!iso&&day(iso)>=w&&day(iso)<=addDays(w,6);
 const row=(l,r,s,cls='',extra='')=>`<div class="row${extra}"><div>${l}${s?`<small>${s}</small>`:''}</div><div class="r ${cls}">${r}</div></div>`;
-let O=[],A=[],NOW='',TODAY='',CUR='',SEL='',SCH=[],FUS=[],PRE=[];
+let O=[],G=[],PN=new Set(),A=[],NOW='',TODAY='',CUR='',SEL='',SCH=[],FUS=[],PRE=[];
 const T=x=>Date.parse(x);
 // SCH=아직 나간 것으로 적지 않은 예약 메일(first=1차, late=예약 시각이 지남), FUS=보낸 후속 메일, PRE=접수 전 우편 준비
 function prep(){const m=Object.fromEntries(O.map(o=>[o.name,o])),fu=new Set(A.filter(a=>a.kind==='mail_followup').map(a=>a.name+'|'+T(a.at)));
@@ -88,17 +88,17 @@ function prep(){const m=Object.fromEntries(O.map(o=>[o.name,o])),fu=new Set(A.fi
  PRE=A.filter(a=>a.kind==='postal_ready'&&m[a.name]&&!(m[a.name].postal_at&&day(m[a.name].postal_at)>=day(a.at)))}
 function readSeen(){try{return JSON.parse(localStorage.getItem(SEEN)||'null')}catch{return null}}
 function saveSeen(keys){try{localStorage.setItem(SEEN,JSON.stringify(keys))}catch{}}
-function renderKpis(){const mon=monday(TODAY),wk=O.filter(o=>inWeek(o.mail_at,mon)).length,today=O.filter(o=>day(o.mail_at)===TODAY).length,left=diffDays(TODAY,VERDICT),sf=SCH.filter(a=>a.first),s1=sf.length,sdays=[...new Set(sf.map(a=>day(a.at)))];
+function renderKpis(){const mon=monday(TODAY),wk=G.filter(o=>inWeek(o.mail_at,mon)).length,today=G.filter(o=>day(o.mail_at)===TODAY).length,left=diffDays(TODAY,VERDICT),sf=SCH.filter(a=>a.first&&!PN.has(a.name)),s1=sf.length,sdays=[...new Set(sf.map(a=>day(a.at)))];
  const k=(l,v,s,cls='',bar=null)=>`<div class="k ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${bar==null?'':`<div class="prog"><i style="width:${Math.min(100,bar*100).toFixed(0)}%"></i></div>`}</div>`;
  $('kpis').innerHTML=k('이번 주 1차 메일',`${wk}<small> / ${WEEK_GOAL}</small>`,`${md(mon)}부터 · 오늘 ${today}곳${s1?` · ${sdays.length===1?md(sdays[0])+' ':''}예약 ${s1}곳`:''}`,'main',wk/WEEK_GOAL)
-  +k('누적 1차 메일',O.filter(o=>o.mail_at).length,`전체 대상 ${O.length}곳 중 연락 ${O.filter(sent).length}곳 · 후속 메일 ${FUS.length}통`)
-  +k('우편 접수',O.filter(o=>o.postal_at).length,`메일 반송 ${O.filter(o=>o.bounce_status==='반송').length}곳${PRE.length?` · 준비 ${PRE.length}곳`:''}`)
-  +k('회신',O.filter(o=>replied(o.reaction)).length,`거절 ${O.filter(o=>refused(o.reaction)).length} · 계약 ${O.filter(o=>o.reaction==='계약').length}`)
+  +k('누적 1차 메일',G.filter(o=>o.mail_at).length,`전체 대상 ${G.length}곳 중 연락 ${G.filter(sent).length}곳 · 후속 메일 ${FUS.filter(a=>!PN.has(a.name)).length}통`)
+  +k('우편 접수',G.filter(o=>o.postal_at).length,`메일 반송 ${G.filter(o=>o.bounce_status==='반송').length}곳${PRE.length?` · 준비 ${PRE.length}곳`:''}`)
+  +k('회신',G.filter(o=>replied(o.reaction)).length,`거절 ${G.filter(o=>refused(o.reaction)).length} · 계약 ${G.filter(o=>o.reaction==='계약').length}`)
   +k('판정일까지',`${left}<small>일</small>`,'2027-03 말')}
-function renderFunnel(){const steps=[['대상 기관',O.length],['진단·보고서',O.filter(o=>o.diagnosed_on).length],['발송',O.filter(sent).length],['회신',O.filter(o=>replied(o.reaction)).length],['계약',O.filter(o=>o.reaction==='계약').length]],top=Math.max(steps[0][1],1);
+function renderFunnel(){const steps=[['대상 기관',G.length],['진단·보고서',G.filter(o=>o.diagnosed_on).length],['발송',G.filter(sent).length],['회신',G.filter(o=>replied(o.reaction)).length],['계약',G.filter(o=>o.reaction==='계약').length]],top=Math.max(steps[0][1],1);
  $('funnel').innerHTML=steps.map(([l,n],i)=>`<div class="fn"><span>${l}</span><div class="b"><i style="width:${(n/top*100).toFixed(1)}%"></i></div><em>${n}${i?`<small>${Math.round(n/top*100)}%</small>`:''}</em></div>`).join('')}
 function renderWeeks(){const mon=monday(TODAY),ws=[];for(let k=7;k>=0;k--)ws.push(addDays(mon,-7*k));
- const v=ws.map(w=>O.filter(o=>inWeek(o.mail_at,w)).length),f=ws.map(w=>FUS.filter(a=>inWeek(a.at,w)).length),mx=Math.max(WEEK_GOAL,...v);
+ const v=ws.map(w=>G.filter(o=>inWeek(o.mail_at,w)).length),f=ws.map(w=>FUS.filter(a=>inWeek(a.at,w)&&!PN.has(a.name)).length),mx=Math.max(WEEK_GOAL,...v);
  $('weeks').innerHTML=`<div class="wk">${v.map((n,i)=>`<div class="${i===v.length-1?'cur':''}"><span>${n}${f[i]?`<small>+${f[i]}</small>`:''}</span><i style="height:${Math.round(100*n/mx)}%"></i></div>`).join('')}</div><div class="wkl">${ws.map(w=>`<span>${md(w)}</span>`).join('')}</div><div class="note">막대와 앞 숫자는 1차 메일, <span class="cs">+숫자</span>는 그 주에 보낸 후속 메일</div>`}
 function dayInfo(k){const sc=SCH.filter(a=>day(a.at)===k),fs=FUS.filter(a=>day(a.at)===k),has=new Set(sc.concat(fs).map(a=>a.name));
  return{mail:O.filter(o=>day(o.mail_at)===k),postal:O.filter(o=>day(o.postal_at)===k),fs,sc,fu:k>=TODAY?O.filter(o=>dd(o.followup_on)===k&&!refused(o.reaction)&&!has.has(o.name)):[]}}
@@ -131,7 +131,7 @@ function renderSide(){const rs=O.filter(o=>replied(o.reaction)||o.bounce_status=
 async function load(){const st=$('st');if(!KEY){$('month').innerHTML='<div class="why">주소에 열쇠(?key=)가 없습니다.</div>';st.className='st bad';st.textContent='열쇠 없음';return}
  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-zb-key':KEY},body:JSON.stringify({op:'dash.summary'})}),d=await r.json();
   if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));
-  O=d.orgs;A=d.activities||[];NOW=d.now;TODAY=day(d.now);prep();if(!CUR)CUR=TODAY.slice(0,7);if(!SEL)SEL=TODAY;
+  O=d.orgs;G=O.filter(o=>o.segment!=='partner');PN=new Set(O.filter(o=>o.segment==='partner').map(o=>o.name));A=d.activities||[];NOW=d.now;TODAY=day(d.now);prep();if(!CUR)CUR=TODAY.slice(0,7);if(!SEL)SEL=TODAY;
   renderKpis();renderFunnel();renderWeeks();renderMonth();renderSide();
   st.className='st ok';st.textContent=`${TODAY} ${hm(d.now)} 기준 · 5분마다 갱신`;
   $('src').textContent='출처: 영업 기록 DB(Supabase zerobarrier). 예약 메일·후속 발송·우편 준비는 Gmail·우체국과 이어져 있지 않고 총괄이 적은 기록이다. 예약 시각이 지나면 "확인 전"으로 바뀌고, 나간 것을 확인해 적으면 메일·후속으로 옮겨진다. 새로 들어온 회신·반송은 노란 바탕으로 한 번 표시된다.'}
